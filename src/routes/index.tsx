@@ -5,6 +5,8 @@ import { Bell, Clock, Dumbbell, MapPin, MessageCircle, Users } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Brand, cardClass, Field, inputClass, PlanSelect } from "@/components/gym/ui";
 import {
+  cardioFeeForPlan,
+  CARDIO_MONTHLY_FEE,
   cheapestPerMonth,
   formatRs,
   GOALS,
@@ -255,13 +257,15 @@ function JoinForm() {
   const [goal, setGoal] = useState<string>(GOALS[0]);
   const [start, setStart] = useState("");
   const [planId, setPlanId] = useState<PlanId>("monthly");
+  const [cardio, setCardio] = useState(false);
   const [error, setError] = useState("");
 
   // Today's date is only known in the visitor's browser.
   useEffect(() => setStart(todayISO()), []);
 
   const plan = planById(planId);
-  const total = joinTotal(plan, true);
+  const total = joinTotal(plan, true, cardio);
+  const cardioFee = cardioFeeForPlan(plan, cardio);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -281,6 +285,7 @@ function JoinForm() {
       age: ageNum,
       goal,
       planId,
+      cardio,
       start,
       joiningFee: true,
       paid: false,
@@ -379,11 +384,31 @@ function JoinForm() {
         <Field label="Membership plan" htmlFor="j-plan" className="sm:col-span-2">
           <PlanSelect id="j-plan" value={planId} onChange={setPlanId} />
         </Field>
+        <label
+          htmlFor="j-cardio"
+          className="sm:col-span-2 flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 transition-colors hover:bg-muted/60"
+        >
+          <input
+            id="j-cardio"
+            type="checkbox"
+            className="mt-1 size-4 shrink-0 accent-primary"
+            checked={cardio}
+            onChange={(e) => setCardio(e.target.checked)}
+          />
+          <span className="grid gap-1">
+            <span className="text-sm font-semibold">Add Cardio</span>
+            <span className="text-xs text-muted-foreground">
+              Add cardio access for {formatRs(CARDIO_MONTHLY_FEE)} per month.
+            </span>
+          </span>
+        </label>
       </div>
       <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm" data-testid="join-total">
         Total: <strong className="text-base font-extrabold">{formatRs(total)}</strong>{" "}
         <span className="text-muted-foreground">
-          (plan {formatRs(plan.price)} + joining fee {formatRs(JOINING_FEE)}) • {plan.days} days
+          (plan {formatRs(plan.price)}
+          {cardio ? ` + cardio ${formatRs(cardioFee)} for this term` : ""} + joining fee{" "}
+          {formatRs(JOINING_FEE)}) • {plan.days} days
         </span>
       </p>
       {error ? (

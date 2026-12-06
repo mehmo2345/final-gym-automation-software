@@ -10,6 +10,7 @@ import {
   formatDate,
   formatRs,
   GYM,
+  membershipPrice,
   memberInfo,
   nextStart,
   periodEnd,
@@ -120,7 +121,8 @@ function MemberView({ member }: { member: Member }) {
   const [planId, setPlanId] = useState<PlanId>(info.plan.id);
   const plan = planById(planId);
   const hasDue = info.baaki > 0;
-  const payable = hasDue ? info.baaki : plan.price;
+  const payable = hasDue ? info.baaki : membershipPrice(plan, member.cardio);
+  const renewalPrice = membershipPrice(plan, member.cardio);
   const start = nextStart(member, today);
   const newEnd = periodEnd(start, plan.days);
 
@@ -136,6 +138,7 @@ function MemberView({ member }: { member: Member }) {
         <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">{member.name}</h1>
         <p className="text-sm text-primary-foreground/75">
           {info.plan.name}
+          {member.cardio ? " • Cardio add-on" : ""}
           {member.goal ? ` • Goal: ${member.goal}` : ""}
         </p>
         <div className="mt-5" data-testid="days-counter">
@@ -257,7 +260,7 @@ function MemberView({ member }: { member: Member }) {
                 onClick={() => {
                   renewMember(member.code, planId, false, null);
                   toast.success("Renewal request submitted", {
-                    description: `${formatRs(plan.price)} is due. Your membership updates when payment is confirmed.`,
+                    description: `${formatRs(renewalPrice)} is due. Your membership updates when payment is confirmed.`,
                   });
                 }}
               >
@@ -268,9 +271,10 @@ function MemberView({ member }: { member: Member }) {
               Plan
             </label>
             <p className="mt-3 text-sm" data-testid="renew-summary">
-              <strong className="font-extrabold">{formatRs(plan.price)}</strong>{" "}
+              <strong className="font-extrabold">{formatRs(renewalPrice)}</strong>{" "}
               <span className="text-muted-foreground">
-                • {plan.days} days • naya valid till {formatDate(newEnd)}
+                • {plan.days} days{member.cardio ? " • Cardio included" : ""} • valid until{" "}
+                {formatDate(newEnd)}
               </span>
             </p>
           </>

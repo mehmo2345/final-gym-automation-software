@@ -11,6 +11,7 @@ import {
 import {
   formatDate,
   formatRs,
+  membershipPrice,
   nextStart,
   normalizePhone,
   PAYMENT_MODES,
@@ -201,6 +202,7 @@ export function RenewDialog({ member, onClose }: { member: Member | null; onClos
 
   const start = member ? nextStart(member, todayISO()) : "";
   const plan = planById(planId);
+  const total = membershipPrice(plan, member?.cardio);
 
   return (
     <Dialog open={member !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
@@ -208,8 +210,9 @@ export function RenewDialog({ member, onClose }: { member: Member | null; onClos
         <DialogHeader>
           <DialogTitle>Renew membership — {member?.name}</DialogTitle>
           <DialogDescription>
-            Your new plan starts {start ? formatDate(start) : ""} • {formatRs(plan.price)} •{" "}
-            {plan.days} days
+            Your new plan starts {start ? formatDate(start) : ""} • {formatRs(total)} • {plan.days}{" "}
+            days
+            {member?.cardio ? " • includes Cardio" : ""}
           </DialogDescription>
         </DialogHeader>
         <form

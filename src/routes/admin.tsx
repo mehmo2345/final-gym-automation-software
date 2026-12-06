@@ -381,7 +381,12 @@ function Dashboard({ members, onLogout }: { members: Member[]; onLogout: () => v
                         <p className="text-xs text-muted-foreground">{m.phone}</p>
                         <p className="text-xs font-medium text-primary">Gym ID: {m.code}</p>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2.5">{info.plan.name}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5">
+                        {info.plan.name}
+                        {m.cardio ? (
+                          <p className="text-xs text-muted-foreground">Cardio add-on</p>
+                        ) : null}
+                      </td>
                       <td className="whitespace-nowrap px-2 py-2.5">
                         <p className="font-medium">
                           {info.validTill ? formatDate(info.validTill) : "—"}

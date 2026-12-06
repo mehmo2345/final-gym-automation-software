@@ -19,6 +19,7 @@ export const PLANS: Plan[] = [
 ];
 
 export const JOINING_FEE = 1000;
+export const CARDIO_MONTHLY_FEE = 1000;
 
 export const PAYMENT_MODES = ["Cash", "Raast", "JazzCash", "Easypaisa", "Bank Transfer"] as const;
 export const GOALS = ["Weight loss", "Muscle gain", "Fitness"] as const;
@@ -54,6 +55,7 @@ export interface Member {
   gender: string | null;
   age: number | null;
   goal: string | null;
+  cardio?: boolean;
   joinedOn: string;
   periods: Period[];
   /** Days the member came in (ISO dates, one entry per day); missing on older saved data. */
@@ -103,8 +105,15 @@ export function planLabel(p: Plan): string {
 export function periodEnd(start: string, days: number): string {
   return addDays(start, days - 1);
 }
-export function joinTotal(plan: Plan, withJoiningFee: boolean): number {
-  return plan.price + (withJoiningFee ? JOINING_FEE : 0);
+/** Cardio is billed monthly across the selected plan term (yearly plans bill 12 months). */
+export function cardioFeeForPlan(plan: Plan, withCardio: boolean): number {
+  return withCardio ? Math.round(plan.days / 30) * CARDIO_MONTHLY_FEE : 0;
+}
+export function membershipPrice(plan: Plan, withCardio = false): number {
+  return plan.price + cardioFeeForPlan(plan, withCardio);
+}
+export function joinTotal(plan: Plan, withJoiningFee: boolean, withCardio = false): number {
+  return membershipPrice(plan, withCardio) + (withJoiningFee ? JOINING_FEE : 0);
 }
 export function cheapestPerMonth(): number {
   return Math.min(...PLANS.map((p) => Math.round((p.price / p.days) * 30)));
@@ -199,6 +208,7 @@ export interface NewMemberInput {
   age: number | null;
   goal: string | null;
   planId: PlanId;
+  cardio?: boolean;
   start: string;
   joiningFee: boolean;
   paid: boolean;
@@ -214,6 +224,7 @@ export function buildMember(input: NewMemberInput, code: string, today: string):
     gender: input.gender,
     age: input.age,
     goal: input.goal,
+    cardio: input.cardio ?? false,
     joinedOn: input.start,
     periods: [
       {
@@ -221,7 +232,7 @@ export function buildMember(input: NewMemberInput, code: string, today: string):
         planId: plan.id,
         start: input.start,
         end: periodEnd(input.start, plan.days),
-        amount: joinTotal(plan, input.joiningFee),
+        amount: joinTotal(plan, input.joiningFee, input.cardio),
         paid: input.paid,
         paidOn: input.paid ? today : null,
         mode: input.paid ? (input.mode ?? "Cash") : null,
@@ -259,7 +270,7 @@ export function applyRenew(
         planId: plan.id,
         start,
         end: periodEnd(start, plan.days),
-        amount: plan.price,
+        amount: membershipPrice(plan, m.cardio),
         paid,
         paidOn: paid ? today : null,
         mode: paid ? (mode ?? "Cash") : null,
